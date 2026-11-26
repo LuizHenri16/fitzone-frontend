@@ -54,12 +54,39 @@ export const Sidebar: React.FC<SidebarProps> = () => {
   };
 
   const navItems = [
-    { label: "Início", href: "/inicio", icon: LayoutDashboard },
-    { label: "Lista de Alunos", href: "/aluno", icon: Users },
-    { label: "Financeiro", href: "/financeiro", icon: Wallet },
-    { label: "Ficha de Treino", href: "/fichadetreino", icon: ClipboardList },
+    {
+      label: "Início",
+      description: "Visão geral e agenda",
+      href: "/inicio",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "Lista de Alunos",
+      description: "Matrículas e planos",
+      href: "/aluno",
+      icon: Users,
+    },
+    {
+      label: "Financeiro",
+      description: "Mensalidades e caixa",
+      href: "/financeiro",
+      icon: Wallet,
+    },
+    {
+      label: "Ficha de Treino",
+      description: "Treinos e exercícios",
+      href: "/fichadetreino",
+      icon: ClipboardList,
+    },
     ...(user.access === "Total"
-      ? [{ label: "Administrador", href: "/administrador", icon: ShieldCheck }]
+      ? [
+          {
+            label: "Administrador",
+            description: "Operadores e permissões",
+            href: "/administrador",
+            icon: ShieldCheck,
+          },
+        ]
       : []),
   ];
 
@@ -73,9 +100,8 @@ export const Sidebar: React.FC<SidebarProps> = () => {
           <button
             type="button"
             onClick={() => navigate("/inicio")}
-            title="FitZone · Início"
-            aria-label="Ir para o início FitZone"
-            className="w-11 h-11 rounded-2xl bg-[#EEF1F6]/70 border border-slate-200/70 flex items-center justify-center hover:border-blue-200 hover:bg-blue-50/60 active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+            aria-label="FitZone — Ir para o início"
+            className="group relative w-11 h-11 rounded-2xl bg-[#EEF1F6]/70 border border-slate-200/70 flex items-center justify-center hover:border-blue-200 hover:bg-blue-50/60 active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
           >
             <img
               src="/images/Logo-image.svg"
@@ -83,6 +109,21 @@ export const Sidebar: React.FC<SidebarProps> = () => {
               referrerPolicy="no-referrer"
               className="w-6 h-6 object-contain shrink-0"
             />
+            <span
+              role="tooltip"
+              className="pointer-events-none opacity-0 -translate-x-1.5 scale-95 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:scale-100 transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-full ml-3.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-slate-900/95 backdrop-blur-xs border border-slate-800/90 text-left whitespace-nowrap shadow-[0_12px_28px_rgba(15,23,42,0.22)] z-50 flex flex-col"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-slate-900/95 border-l border-b border-slate-800/90"
+              />
+              <span className="text-xs font-semibold leading-tight tracking-[-0.01em] text-white">
+                FitZone
+              </span>
+              <span className="text-[11px] font-normal leading-tight text-slate-300 mt-0.5">
+                Voltar para o início
+              </span>
+            </span>
           </button>
 
           <nav
@@ -97,8 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = () => {
                   key={item.href}
                   type="button"
                   onClick={() => navigate(item.href)}
-                  title={item.label}
-                  aria-label={item.label}
+                  aria-label={`${item.label} — ${item.description}`}
                   aria-current={active ? "page" : undefined}
                   className={`group relative w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
                     active
@@ -122,9 +162,22 @@ export const Sidebar: React.FC<SidebarProps> = () => {
                   <Icon className="relative z-10 w-[18px] h-[18px] shrink-0" />
                   <span
                     role="tooltip"
-                    className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[56px] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
+                    className="pointer-events-none opacity-0 -translate-x-1.5 scale-95 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:scale-100 transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-full ml-3.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-slate-900/95 backdrop-blur-xs border border-slate-800/90 text-left whitespace-nowrap shadow-[0_12px_28px_rgba(15,23,42,0.22)] z-50 flex flex-col"
                   >
-                    {item.label}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-slate-900/95 border-l border-b border-slate-800/90"
+                    />
+                    <span
+                      className={`text-xs font-semibold leading-tight tracking-[-0.01em] ${
+                        active ? "text-blue-300" : "text-white"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    <span className="text-[11px] font-normal leading-tight text-slate-300 mt-0.5">
+                      {item.description}
+                    </span>
                   </span>
                 </button>
               );
@@ -136,16 +189,24 @@ export const Sidebar: React.FC<SidebarProps> = () => {
           <button
             type="button"
             onClick={handleLogout}
-            title="Sair / Trocar operador"
-            aria-label="Sair do sistema"
+            aria-label="Sair — Trocar operador"
             className="group relative w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
           >
             <LogOut className="w-[18px] h-[18px] shrink-0" />
             <span
               role="tooltip"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[56px] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
+              className="pointer-events-none opacity-0 -translate-x-1.5 scale-95 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:scale-100 transition-all duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-full ml-3.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-slate-900/95 backdrop-blur-xs border border-slate-800/90 text-left whitespace-nowrap shadow-[0_12px_28px_rgba(15,23,42,0.22)] z-50 flex flex-col"
             >
-              Sair
+              <span
+                aria-hidden="true"
+                className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-slate-900/95 border-l border-b border-slate-800/90"
+              />
+              <span className="text-xs font-semibold leading-tight tracking-[-0.01em] text-rose-300">
+                Sair do sistema
+              </span>
+              <span className="text-[11px] font-normal leading-tight text-slate-300 mt-0.5">
+                Trocar operador
+              </span>
             </span>
           </button>
         </div>
