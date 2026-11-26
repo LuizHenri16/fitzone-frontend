@@ -1,15 +1,9 @@
 @import "tailwindcss";
 
-:root {
-
-}
-
 @theme inline {
-  
-}
-
-@media (prefers-color-scheme: dark) {
-
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer utilities {
@@ -21,5 +15,31 @@
 }
 
 body {
+  font-family: var(--font-sans);
+  background-color: #eef1f6;
+  color: #0f172a;
+}
 
+.fz-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 22px;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.035);
+}
+
+.fz-subcard {
+  background-color: #f8fafc;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 16px;
+}
+
+/* Subtle diagonal stripe pattern for weekend/non-training grid cells */
+.fz-hatched {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.14),
+    rgba(148, 163, 184, 0.14) 4px,
+    rgba(241, 245, 249, 0.7) 4px,
+    rgba(241, 245, 249, 0.7) 8px
+  );
 }

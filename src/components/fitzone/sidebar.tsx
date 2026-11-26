@@ -1,98 +1,268 @@
-import { useRouter } from "next/navigation";
-import { Button, SidebarButton } from "../button";
+'use client'
+
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutUser } from "@/services/auth/authService";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 
 interface SidebarProps {
   onAbrirModal?: () => void;
 }
 
 interface User {
-  id:number,
-  username: string,
-  access:string
+  id: number;
+  username: string;
+  access: string;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({onAbrirModal}) => {
+export const Sidebar: React.FC<SidebarProps> = () => {
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
-  const [user, setUser] = useState<User>({} as User);
+  const [user, setUser] = useState<User>({
+    id: 1,
+    username: "Administrador",
+    access: "Total",
+  });
 
   useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-    }, []);
-
-    const renderAdmButton = (user: User) => {
-        if (user.access === "Total") {
-            return <SidebarButton name="Administrador" onClick={() => router.push("/administrador")} urlIcon="/icons/administrador-icon.svg" altIcon="Sidebarbutton icone" />
-        }
-        return null;
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
     }
+  }, []);
 
   const handleLogout = () => {
-    logoutUser()
-    router.push("/login")
-  }
+    logoutUser();
+    router.push("/login");
+  };
 
-  const [clienteCadastroModalIsOpen, setClienteCadastroModalIsOpen] = useState(false);
+  const navigate = (href: string) => {
+    setIsOpen(false);
+    router.push(href);
+  };
+
+  const navItems = [
+    { label: "Início", href: "/inicio", icon: LayoutDashboard },
+    { label: "Lista de Alunos", href: "/aluno", icon: Users },
+    { label: "Financeiro", href: "/financeiro", icon: Wallet },
+    { label: "Ficha de Treino", href: "/fichadetreino", icon: ClipboardList },
+    ...(user.access === "Total"
+      ? [{ label: "Administrador", href: "/administrador", icon: ShieldCheck }]
+      : []),
+  ];
+
+  const isActive = (href: string) => pathname === href;
 
   return (
     <>
-      <div className="hidden lg:items-center lg:flex lg:flex-col lg:w-64 lg:py-6 lg:px-4 border-r-3 border-r-[#F3F3F3]">
-        <div className="w-full bg-white shadow-md rounded-2xl p-2">
-          <p className="font-bold text-lg text-[#6B3E23]">Usuário: {user.username} </p>
-        </div>
-        <div className="flex flex-col gap-5 mt-auto">
-          <SidebarButton name="Início" onClick={() => router.push("/inicio")} urlIcon="/icons/inicio-icon.svg" altIcon="Sidebarbutton icone" />
-          <SidebarButton name="Cadastrar Aluno" onAbrirModal={onAbrirModal} urlIcon="/icons/cadastraraluno-icon.svg" altIcon="Sidebarbutton icone" />
-          <SidebarButton name="Lista de Alunos" onClick={() => router.push("/aluno")} urlIcon="/icons/listaraluno-icon.svg" altIcon="Sidebarbutton icone" />
-          <SidebarButton name="Financeiro" onClick={() => router.push("/financeiro")} urlIcon="/icons/financeiro-icon.svg" altIcon="Sidebarbutton icone" />
-          <SidebarButton name="Ficha de Treino" onClick={() => router.push("/fichadetreino")} urlIcon="/icons/fichadetreino-icon.svg" altIcon="Sidebarbutton icone" />
-          {renderAdmButton(user)}
-          
-        </div>
-        <div className="w-full mt-auto">
-          <Button name="Sair" theme="red" onClick={handleLogout} />
-        </div>
-      </div>
-
-      <div className="lg:hidden w-full py-2">
-        <nav className="flex justify-between text-green-900 px-4">
-          <button onClick={() => setIsOpen(true)} className="hover:opacity-80 cursor-pointer">
-            <img src="/icons/menu-button.svg" alt="menu-button" />
+      {/* Desktop Slim Icon Rail (Reference Design System) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[76px] lg:shrink-0 bg-white/90 backdrop-blur-xs border-r border-slate-200/80 min-h-screen py-5 items-center justify-between sticky top-0 h-screen z-30 print:hidden">
+        <div className="flex flex-col items-center gap-7 w-full">
+          <button
+            type="button"
+            onClick={() => navigate("/inicio")}
+            title="FitZone · Início"
+            aria-label="Ir para o início FitZone"
+            className="w-11 h-11 rounded-2xl bg-[#EEF1F6]/70 border border-slate-200/70 flex items-center justify-center hover:border-blue-200 hover:bg-blue-50/60 active:scale-[0.96] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          >
+            <img
+              src="/images/Logo-image.svg"
+              alt="Logo FitZone"
+              referrerPolicy="no-referrer"
+              className="w-6 h-6 object-contain shrink-0"
+            />
           </button>
-        </nav>
 
-        {isOpen && (
-          <div className="fixed inset-0 bg-[#F3F3F3] bg-opacity-95 flex flex-col items-center justify-between z-50 px-5 py-5">
+          <nav
+            aria-label="Navegação lateral"
+            className="flex flex-col items-center gap-2.5 w-full px-3"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => navigate(item.href)}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={`group relative w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
+                    active
+                      ? "text-[#2563EB]"
+                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/80"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="desktop-rail-active"
+                      transition={{
+                        type: "spring",
+                        stiffness: 520,
+                        damping: 38,
+                        mass: 0.8,
+                      }}
+                      className="absolute inset-0 rounded-full bg-white border border-slate-200/90 shadow-[0_3px_12px_rgba(15,23,42,0.08)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-[18px] h-[18px] shrink-0" />
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[56px] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-            <div className="w-full max-w-md">
-              <div className="flex justify-between items-center gap-6">
-                <p className="bg-white p-3 rounded-2xl font-bold text-lg text-[#6B3E23] whitespace-nowrap">Usuário: {user.username}</p>
-                <button onClick={() => {setIsOpen(false), setClienteCadastroModalIsOpen(false)} } className="text-3xl hover:text-[#c5c5c5] cursor-pointer">✕</button>
-              </div>
-            </div>
+        <div className="flex flex-col items-center gap-2 w-full px-3">
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sair / Trocar operador"
+            aria-label="Sair do sistema"
+            className="group relative w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 active:scale-[0.95] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+          >
+            <LogOut className="w-[18px] h-[18px] shrink-0" />
+            <span
+              role="tooltip"
+              className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-[56px] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium whitespace-nowrap shadow-lg z-50"
+            >
+              Sair
+            </span>
+          </button>
+        </div>
+      </aside>
 
-            <div className="flex flex-col items-center gap-5 mt-10 w-full max-w-md">
-              <SidebarButton name="Início" onClick={() => router.push("/inicio")} urlIcon="/icons/inicio-icon.svg" altIcon="Sidebarbutton icone" />
-              <SidebarButton name="Cadastrar Aluno" onClick={onAbrirModal} urlIcon="/icons/cadastraraluno-icon.svg" altIcon="Sidebarbutton icone" />
-              <SidebarButton name="Lista de Alunos" onClick={() => router.push("/aluno")} urlIcon="/icons/listaraluno-icon.svg" altIcon="Sidebarbutton icone" />
-              <SidebarButton name="Financeiro" onClick={() => router.push("/financeiro")} urlIcon="/icons/financeiro-icon.svg" altIcon="Sidebarbutton icone" />
-              <SidebarButton name="Ficha de Treino" onClick={() => router.push("/fichadetreino")} urlIcon="/icons/fichadetreino-icon.svg" altIcon="Sidebarbutton icone" />
-              {renderAdmButton(user)}
-            </div>
+      {/* Mobile Compact Header */}
+      <div className="lg:hidden w-full bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 h-14 flex items-center justify-between sticky top-0 z-40 print:hidden">
+        <button
+          type="button"
+          onClick={() => navigate("/inicio")}
+          className="flex items-center gap-2.5 cursor-pointer active:scale-[0.97] transition-transform"
+        >
+          <img
+            src="/images/Logo-image.svg"
+            alt="Logo FitZone"
+            referrerPolicy="no-referrer"
+            className="w-7 h-7 object-contain shrink-0"
+          />
+          <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+            FitZone
+          </span>
+        </button>
 
-            <div className="w-full flex justify-center mb-5">
-              <div className="max-w-md w-full">
-                <Button name="Sair" theme="red" onClick={handleLogout} />
-              </div>
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          onClick={() => setIsOpen(true)}
+          className="p-2 rounded-full border border-slate-200/80 bg-slate-50 text-slate-700 hover:bg-slate-100 active:scale-[0.95] transition-all cursor-pointer"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+              className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex"
+            >
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "-100%" }}
+                transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+                className="w-72 max-w-[85vw] bg-white h-full p-5 flex flex-col justify-between shadow-xl border-r border-slate-200"
+              >
+                <div className="flex flex-col gap-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src="/images/Logo-image.svg"
+                        alt="Logo FitZone"
+                        referrerPolicy="no-referrer"
+                        className="w-7 h-7 object-contain shrink-0"
+                      />
+                      <span className="font-[family-name:var(--font-display)] text-lg font-bold text-slate-900">
+                        FitZone
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Fechar menu"
+                      onClick={() => setIsOpen(false)}
+                      className="p-2 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.95] transition-all cursor-pointer"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <nav aria-label="Menu móvel" className="flex flex-col gap-1.5">
+                    {navItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = isActive(item.href);
+                      return (
+                        <button
+                          key={item.href}
+                          type="button"
+                          onClick={() => navigate(item.href)}
+                          className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 active:scale-[0.98] ${
+                            active
+                              ? "text-[#2563EB] bg-blue-50/80 font-semibold"
+                              : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </div>
+
+                <div className="pt-4 border-t border-slate-200 flex flex-col gap-3">
+                  <div className="px-2">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
+                      {user.username || "Administrador"}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate">
+                      Acesso {user.access || "Total"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 active:scale-[0.97] transition-all cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Sair</span>
+                  </button>
+                </div>
+              </motion.div>
+              <div className="flex-1" onClick={() => setIsOpen(false)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </>
   );

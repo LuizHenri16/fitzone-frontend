@@ -1,60 +1,89 @@
+'use client'
+
 import api from "@/services/api";
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react";
+import { DATA_CHANGED_EVENT } from "@/components/fitzone/motionProvider";
+import { UserCheck, Users } from "lucide-react";
 
 export const StatusCustomers = () => {
+  const [activeCustomers, setActiveCustomers] = useState(0);
+  const [registeredCustomers, setRegisteredCustomers] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-    const [activeCustomers, setActiveCustomers] = useState(0);
-    const [registeredCustomers, setRegisteredCustomers] = useState(0);
+  const loadStats = useCallback(() => {
+    Promise.allSettled([
+      api.get("/customer/activecustomers"),
+      api.get("/customer/registeredcustomers"),
+    ])
+      .then(([activeRes, registeredRes]) => {
+        if (activeRes.status === "fulfilled") {
+          setActiveCustomers(activeRes.value.data?.ativos ?? 0);
+        }
+        if (registeredRes.status === "fulfilled") {
+          setRegisteredCustomers(registeredRes.value.data?.registrados ?? 0);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
-    useEffect(() => {
-        api.get("/customer/activecustomers")
-            .then(response => {
-                setActiveCustomers(response.data.ativos);
-            })
-            .catch(error => {
-                setActiveCustomers(0);
-            });
+  useEffect(() => {
+    loadStats();
+    window.addEventListener(DATA_CHANGED_EVENT, loadStats);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, loadStats);
+  }, [loadStats]);
 
-        api.get("/customer/registeredcustomers")
-            .then(response => {
-                setRegisteredCustomers(response.data.registrados);
-            })
-            .catch(error => {
-                setRegisteredCustomers(0); 
-            });
-    }, [])
+  const activeRate =
+    registeredCustomers > 0
+      ? Math.round((activeCustomers / registeredCustomers) * 100)
+      : 0;
 
-    return (
-        <div className="shadow-md rounded-2xl border-2 border-[#C1C1C1] overflow-x-auto w-full mx-auto">
-            <table className="text-center w-full">
-                <thead >
-                    <tr className="bg-[#F3F3F3] border-b-2 border-b-[#C1C1C1]">
-                        <th className="p-1 text-[#6B3E23]"> Estatísticas do Sistema </th>
-                    </tr>
-                </thead>
-
-                <tbody >
-                    <tr className="w-full ">
-                        <td className="flex justify-center px-3 py-5 gap-3 ">
-                            <div className="flex flex-col items-center justify-center text-sm rounded-2xl border-2 p-2 border-[#C1C1C1]">
-                                <div>
-                                    <img src="/icons/pessoas-icon.svg" alt="pessoas icone" />
-                                </div>
-                                <p className="text-[#B77306] font-medium text-lg">{registeredCustomers || 0}</p>
-                                <p className="font-light text-[#7E7E7E]">Alunos Cadastrados</p>
-                            </div>
-
-                            <div className=" w-[9rem] flex flex-col items-center justify-center  text-sm rounded-2xl border-2 p-2 border-[#C1C1C1]">
-                                <div>
-                                    <img src="/icons/pessoas-icon.svg" alt="pessoas icone" />
-                                </div>
-                                <p className="text-[#B77306] font-medium text-lg">{activeCustomers || 0}</p>
-                                <p className="font-light text-[#7E7E7E]">Alunos Ativos</p>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+  return (
+    <>
+      <div className="fz-card p-5 flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-500">
+            Alunos Cadastrados
+          </span>
+          <div className="w-8 h-8 rounded-full bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4" />
+          </div>
         </div>
-    )
-}
+        {loading ? (
+          <div className="h-8 w-20 bg-slate-100 rounded-lg animate-pulse" />
+        ) : (
+          <div>
+            <p className="font-mono tabular-nums text-2xl font-bold text-slate-900">
+              {registeredCustomers}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Total de matrículas no sistema
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="fz-card p-5 flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-500">
+            Alunos Ativos
+          </span>
+          <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <UserCheck className="w-4 h-4" />
+          </div>
+        </div>
+        {loading ? (
+          <div className="h-8 w-20 bg-slate-100 rounded-lg animate-pulse" />
+        ) : (
+          <div>
+            <p className="font-mono tabular-nums text-2xl font-bold text-slate-900">
+              {activeCustomers}
+            </p>
+            <p className="text-xs text-emerald-600 font-semibold mt-1 font-mono tabular-nums">
+              {activeRate}% ativos da base
+            </p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+};

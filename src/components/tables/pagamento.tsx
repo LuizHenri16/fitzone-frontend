@@ -1,168 +1,224 @@
-import { useState, useEffect } from "react";
-import { Spinner } from "../fitzone";
+'use client'
+
+import { useState, useEffect, useCallback } from "react";
 import api from "@/services/api";
+import { DATA_CHANGED_EVENT } from "@/components/fitzone/motionProvider";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Pagamento {
-    id: number,
-    lastPayment: string
-    customer: {
-        name: string,
-        email: string,
-        license: {
-            license: string,
-            price: number,
-            id: number
-        },
-
-    }
+  id: number;
+  lastPayment: string;
+  customer: {
+    name: string;
+    email: string;
+    license: {
+      license: string;
+      price: number;
+      id: number;
+    };
+  };
 }
 
 interface PageableInfo {
-    pageNumber: number;
-    pageSize: number;
+  pageNumber: number;
+  pageSize: number;
 }
 
 interface PagamentosPage {
-    content: Pagamento[];
-    pageable: PageableInfo;
-    last: boolean;
-    totalPages: number;
-    totalElements: number;
-    size: number;
-    number: number;
-    first: boolean;
-    numberOfElements: number;
+  content: Pagamento[];
+  pageable: PageableInfo;
+  last: boolean;
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number;
+  first: boolean;
+  numberOfElements: number;
 }
 
 const initialPageData: PagamentosPage = {
-    content: [],
-    pageable: { pageNumber: 0, pageSize: 10 },
-    last: true,
-    totalPages: 0,
-    totalElements: 0,
-    size: 10,
-    number: 0,
-    first: true,
-    numberOfElements: 0,
+  content: [],
+  pageable: { pageNumber: 0, pageSize: 10 },
+  last: true,
+  totalPages: 0,
+  totalElements: 0,
+  size: 10,
+  number: 0,
+  first: true,
+  numberOfElements: 0,
 };
 
 export const TablePagamentos: React.FC = () => {
-    const [loadingTable, setLoadingTable] = useState(false);
-    const [pageData, setPageData] = useState<PagamentosPage>(initialPageData);
-    const [currentPage, setCurrentPage] = useState(0);
+  const [loadingTable, setLoadingTable] = useState(true);
+  const [pageData, setPageData] = useState<PagamentosPage>(initialPageData);
+  const [currentPage, setCurrentPage] = useState(0);
 
-    const fetchPagamentos = async (page: number) => {
-        setLoadingTable(true);
-        const pageSize = 10;
+  const fetchPagamentos = useCallback(async (page: number) => {
+    const pageSize = 10;
+    try {
+      const response = await api.get("/finance/payment", {
+        params: { page, size: pageSize },
+      });
 
-        try {
-            const response = await api.get("/finance/payment", {
-                params: { page, size: pageSize },
-            });
+      const backendData: PagamentosPage = response.data;
+      setPageData(backendData);
+      setCurrentPage(backendData.number);
+    } catch {
+      setPageData(initialPageData);
+    } finally {
+      setLoadingTable(false);
+    }
+  }, []);
 
-            const backendData: PagamentosPage = response.data;
-            setPageData(backendData);
-            setCurrentPage(backendData.number);
-        } catch (error) {
-            setPageData(initialPageData);
-        } finally {
-            setLoadingTable(false);
-        }
-    };
+  useEffect(() => {
+    fetchPagamentos(0);
+  }, [fetchPagamentos]);
 
-    useEffect(() => {
-        fetchPagamentos(0);
-    }, []);
+  useEffect(() => {
+    const onDataChanged = () => fetchPagamentos(currentPage);
+    window.addEventListener(DATA_CHANGED_EVENT, onDataChanged);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onDataChanged);
+  }, [fetchPagamentos, currentPage]);
 
-    const handlePageChange = (newPage: number) => {
-        if (newPage >= 0 && newPage < pageData.totalPages) {
-            fetchPagamentos(newPage);
-        }
-    };
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 0 && newPage < pageData.totalPages) {
+      setLoadingTable(true);
+      fetchPagamentos(newPage);
+    }
+  };
 
-    const pagamentos = pageData.content;
+  const pagamentos = pageData.content;
+  const startItem =
+    pageData.totalElements === 0 ? 0 : pageData.number * pageData.size + 1;
+  const endItem = pageData.number * pageData.size + pageData.numberOfElements;
 
-    return (
-        <div>
-            <div className="shadow-md rounded-2xl border border-zinc-300 overflow-x-auto w-full mx-auto p-5">
-                <table className="w-full table-auto">
-                    <thead className="text-center">
-                        <tr>
-                            <th scope="col" className="font-medium text-[#6B3E23] px-4 py-2 border-b-1 border-gray-300">ID</th>
-                            <th scope="col" className="font-medium text-[#6B3E23] px-4 py-2 border-b-1 border-gray-300">Aluno</th>
-                            <th scope="col" className="font-medium text-[#6B3E23] px-4 py-2 border-b-1 border-gray-300">Valor</th>
-                            <th scope="col" className="font-medium text-[#6B3E23] px-4 py-2 border-b-1 border-gray-300">Ultimo Pagamento</th>
-                            <th scope="col" className="font-medium text-[#6B3E23] px-4 py-2 border-b-1 border-gray-300">Email Pagador</th>
-                        </tr>
-                    </thead>
+  return (
+    <div className="fz-card overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-semibold text-slate-500">
+              <th scope="col" className="py-3.5 px-6 w-20">
+                ID
+              </th>
+              <th scope="col" className="py-3.5 px-6">
+                Aluno
+              </th>
+              <th scope="col" className="py-3.5 px-6">
+                Email Pagador
+              </th>
+              <th scope="col" className="py-3.5 px-6">
+                Último Pagamento
+              </th>
+              <th scope="col" className="py-3.5 px-6 text-right">
+                Valor
+              </th>
+            </tr>
+          </thead>
 
-                    <tbody className="text-center">
-                        {loadingTable ? (
-                            <tr>
-                                <td colSpan={5} className="text-center py-4"><Spinner /></td>
-                            </tr>
-                        ) : pagamentos.length === 0 ? (
-                            <tr>
-                                <td colSpan={5} className="text-center py-4">Nenhum pagamento encontrado</td>
-                            </tr>
-                        ) : (
-                            pagamentos.map((pagamento) => (
-                                <tr key={pagamento.id} className="bg-white transition-colors cursor-pointer">
-                                    <td className="font-semibold px-4 py-4 ">{pagamento.id}</td>
-                                    <td className="font-medium px-4 py-4 ">{pagamento.customer.name}</td>
-                                    <td className="font-medium px-4 py-4 ">
-                                        {new Intl.NumberFormat('pt-BR', {
-                                            style: 'currency',
-                                            currency: 'BRL',
-                                        }).format(pagamento.customer.license.price)}
-                                    </td>
-                                    <td className="font-medium px-4 py-4">
-                                        {
-                                        new Date(pagamento.lastPayment + 'T12:00:00').toLocaleDateString('pt-BR', {
-                                            year: 'numeric',
-                                            month: '2-digit',
-                                            day: '2-digit',
-                                        })}
-                                    </td>
-                                    <td className="font-medium px-4 py-4 ">{pagamento.customer.email}</td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
-            </div>
+          <tbody className="divide-y divide-slate-100 text-sm">
+            {loadingTable ? (
+              Array.from({ length: 3 }).map((_, idx) => (
+                <tr key={idx}>
+                  <td className="py-3.5 px-6">
+                    <div className="h-4 w-8 bg-slate-100 rounded animate-pulse" />
+                  </td>
+                  <td className="py-3.5 px-6">
+                    <div className="h-4 w-36 bg-slate-100 rounded animate-pulse" />
+                  </td>
+                  <td className="py-3.5 px-6">
+                    <div className="h-4 w-44 bg-slate-100 rounded animate-pulse" />
+                  </td>
+                  <td className="py-3.5 px-6">
+                    <div className="h-4 w-24 bg-slate-100 rounded animate-pulse" />
+                  </td>
+                  <td className="py-3.5 px-6">
+                    <div className="h-4 w-20 bg-slate-100 rounded animate-pulse ml-auto" />
+                  </td>
+                </tr>
+              ))
+            ) : pagamentos.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-12 px-6 text-center">
+                  <p className="text-sm font-semibold text-slate-700">
+                    Nenhum pagamento registrado
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Os pagamentos de mensalidades aparecerão aqui.
+                  </p>
+                </td>
+              </tr>
+            ) : (
+              pagamentos.map((pagamento) => (
+                <tr
+                  key={pagamento.id}
+                  className="hover:bg-slate-50/80 transition-colors"
+                >
+                  <td className="py-3.5 px-6 font-mono tabular-nums text-xs text-slate-500">
+                    #{pagamento.id}
+                  </td>
+                  <td className="py-3.5 px-6 font-medium text-slate-900">
+                    {pagamento.customer.name}
+                  </td>
+                  <td className="py-3.5 px-6 text-slate-600">
+                    {pagamento.customer.email}
+                  </td>
+                  <td className="py-3.5 px-6 font-mono tabular-nums text-xs text-slate-600">
+                    {new Date(pagamento.lastPayment + "T12:00:00").toLocaleDateString(
+                      "pt-BR",
+                      {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                      }
+                    )}
+                  </td>
+                  <td className="py-3.5 px-6 font-mono tabular-nums font-semibold text-emerald-600 text-right">
+                    {new Intl.NumberFormat("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    }).format(pagamento.customer.license.price)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-            <div className="flex justify-between items-center mt-4 p-2">
-                <span className="text-sm text-gray-700">
-                    Mostrando {(pageData.number * pageData.size) + 1} a {((pageData.number * pageData.size) + pageData.numberOfElements)} de {pageData.totalElements} resultados.
-                </span>
+      <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-xs text-slate-500 font-mono tabular-nums">
+          Mostrando {startItem}–{endItem} de {pageData.totalElements} pagamentos
+        </span>
 
-                {pageData.totalPages > 1 && (
-                    <div className="flex space-x-2">
-                        <button
-                            onClick={() => handlePageChange(currentPage - 1)}
-                            disabled={pageData.first || loadingTable}
-                            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors 
-                            ${pageData.first || loadingTable ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-[#6B3E23] text-white hover:bg-opacity-90'}`}
-                        >
-                            Anterior
-                        </button>
+        {pageData.totalPages > 1 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={pageData.first || loadingTable}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Anterior</span>
+            </button>
 
-                        <span className="px-4 py-2 text-sm font-semibold text-[#6B3E23] border border-gray-300 rounded-lg">
-                            {pageData.number + 1} / {pageData.totalPages}
-                        </span>
+            <span className="px-3 py-1.5 text-xs font-mono tabular-nums font-medium text-slate-700">
+              {pageData.number + 1} / {pageData.totalPages}
+            </span>
 
-                        <button
-                            onClick={() => handlePageChange(currentPage + 1)}
-                            disabled={pageData.last || loadingTable}
-                            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors 
-                            ${pageData.last || loadingTable ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-[#6B3E23] text-white hover:bg-opacity-90'}`}
-                        >
-                            Próximo
-                        </button>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
+            <button
+              type="button"
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={pageData.last || loadingTable}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <span>Próximo</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
